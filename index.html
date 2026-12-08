@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KOCA MINI · 女團全圖鑑小卡宇宙</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-sans: 'Outfit', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: #f6f7fb;
+      color: #18181b;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 小卡標準比例 55x85mm (~0.647) */
+    .pc-aspect {
+      aspect-ratio: 55 / 85;
+    }
+
+    /* 3D 對光反光效果 */
+    .holo-stage {
+      perspective: 1100px;
+    }
+    .holo-card {
+      transform-style: preserve-3d;
+      transition: transform 0.12s ease-out, box-shadow 0.2s ease;
+      position: relative;
+      overflow: hidden;
+      will-change: transform;
+    }
+    .holo-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      mix-blend-mode: color-dodge;
+      background: radial-gradient(
+        circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.85) 0%,
+        rgba(255, 190, 240, 0.45) 22%,
+        rgba(140, 230, 255, 0.35) 45%,
+        transparent 72%
+      );
+    }
+    .holo-foil {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      mix-blend-mode: overlay;
+      background: linear-gradient(
+        115deg,
+        transparent 20%,
+        rgba(255, 105, 180, 0.45) 38%,
+        rgba(120, 220, 255, 0.55) 50%,
+        rgba(255, 245, 140, 0.45) 62%,
+        transparent 80%
+      );
+      background-size: 250% 250%;
+      background-position: var(--mx, 50%) var(--my, 50%);
+    }
+    .holo-card:hover .holo-glare,
+    .holo-card.is-tilting .holo-glare { opacity: 0.9; }
+    .holo-card:hover .holo-foil,
+    .holo-card.is-tilting .holo-foil { opacity: 0.75; }
+
+    /* 9宮格卡冊透明卡膜反光 */
+    .binder-sleeve {
+      position: relative;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.38);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .binder-sleeve::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        130deg,
+        rgba(255, 255, 255, 0.45) 0%,
+        rgba(255, 255, 255, 0.08) 34%,
+        transparent 52%,
+        rgba(255, 255, 255, 0.22) 100%
+      );
+    }
+
+    /* 金屬活頁環 */
+    .binder-ring {
+      background: linear-gradient(90deg, #9ca3af 0%, #f9fafb 35%, #d1d5db 65%, #6b7280 100%);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.28), inset 0 1px 1px rgba(255,255,255,0.9);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-zinc-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-pink-500 via-fuchsia-500 to-violet-500 flex items-center justify-center text-white font-black text-lg shadow-sm">
+          K
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-zinc-900">KOCA MINI</h1>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-pink-100 text-pink-600">女團全圖鑑</span>
+          </div>
+          <p class="text-[11px] text-zinc-500 hidden sm:block" id="headerStats">載入資料庫中...</p>
+        </div>
+      </div>
+
+      <!-- 主分頁切換 -->
+      <nav class="flex items-center bg-zinc-100 p-1 rounded-xl text-xs sm:text-sm font-bold">
+        <button data-tab="groups" class="tab-btn px-3 py-1.5 rounded-lg transition">女團大廳</button>
+        <button data-tab="catalog" class="tab-btn px-3 py-1.5 rounded-lg transition">圖鑑總覽</button>
+        <button data-tab="binder" class="tab-btn px-3 py-1.5 rounded-lg transition">9宮格卡冊</button>
+      </nav>
+
+      <!-- 右側功能鈕 -->
+      <div class="flex items-center gap-2">
+        <button id="btnOpenAdd" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>＋</span><span class="hidden md:inline">新增小卡</span>
+        </button>
+        <button id="btnExportBoard" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-violet-500 hover:opacity-95 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
+          <span>📸</span><span class="hidden md:inline">匯出盤點圖</span>
+        </button>
+        <button id="btnOpenBackup" title="備份與還原收藏紀錄" class="p-2 rounded-xl border border-zinc-200 hover:bg-zinc-100 text-zinc-600 transition text-xs font-bold">
+          💾
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- ===================== 分頁 1：女團大廳 ===================== -->
+    <section id="view-groups" class="space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-zinc-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-zinc-900">KOCA 女團圖鑑目錄</h2>
+          <p class="text-xs sm:text-sm text-zinc-500 mt-0.5">點擊任一團體直接進入該團專屬小卡圖鑑與成員分類</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex bg-zinc-100 p-1 rounded-xl text-xs font-bold" id="genFilterLobby">
+            <button data-gen="ALL" class="gen-lobby-btn px-3 py-1.5 rounded-lg bg-white text-zinc-900 shadow-sm">全部 (37)</button>
+            <button data-gen="5代女團" class="gen-lobby-btn px-3 py-1.5 rounded-lg text-zinc-600">5代女團</button>
+            <button data-gen="4代女團" class="gen-lobby-btn px-3 py-1.5 rounded-lg text-zinc-600">4代女團</button>
+            <button data-gen="3代與經典" class="gen-lobby-btn px-3 py-1.5 rounded-lg text-zinc-600">3代與經典</button>
+          </div>
+          <input id="lobbySearch" type="text" placeholder="搜尋團名或成員..." class="px-3 py-1.5 rounded-xl border border-zinc-200 text-xs sm:text-sm w-44 focus:outline-none focus:ring-2 focus:ring-pink-400" />
+        </div>
+      </div>
+
+      <div id="groupsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ===================== 分頁 2：圖鑑總覽 ===================== -->
+    <section id="view-catalog" class="hidden space-y-4">
+      <!-- 多層篩選控制列 -->
+      <div class="bg-white rounded-2xl p-4 border border-zinc-200/80 shadow-sm space-y-3">
+        <!-- 第一排：搜尋 + 世代 + 團體 + 時期 + 卡種 + 狀態 -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <input id="searchInput" type="text" placeholder="🔍 搜團名/成員/專輯/通路" class="col-span-2 sm:col-span-1 px-3 py-2 rounded-xl border border-zinc-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-pink-400" />
+          <select id="filterGen" class="px-3 py-2 rounded-xl border border-zinc-200 text-xs sm:text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-pink-400">
+            <option value="ALL">全部世代</option>
+            <option value="5代女團">5代女團</option>
+            <option value="4代女團">4代女團</option>
+            <option value="3代與經典">3代與經典</option>
+          </select>
+          <select id="filterGroup" class="px-3 py-2 rounded-xl border border-zinc-200 text-xs sm:text-sm bg-white font-bold focus:outline-none focus:ring-2 focus:ring-pink-400"></select>
+          <select id="filterEra" class="px-3 py-2 rounded-xl border border-zinc-200 text-xs sm:text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-pink-400">
+            <option value="ALL">全部專輯時期</option>
+          </select>
+          <select id="filterType" class="px-3 py-2 rounded-xl border border-zinc-200 text-xs sm:text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-pink-400">
+            <option value="ALL">全部卡種</option>
+            <option value="專輯卡">專輯卡</option>
+            <option value="通路特典">通路特典 (POB)</option>
+            <option value="幸運卡">幸運卡 (LD)</option>
+            <option value="簽售卡">簽售卡</option>
+            <option value="周邊／Objekt">周邊／Objekt</option>
+          </select>
+          <select id="filterStatus" class="px-3 py-2 rounded-xl border border-zinc-200 text-xs sm:text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-pink-400">
+            <option value="ALL">全部收藏狀態</option>
+            <option value="owned">✅ 已擁有</option>
+            <option value="wishlist">💗 收卡中 (許願)</option>
+            <option value="trading">🔄 出物／換卡中</option>
+            <option value="none">⬜ 尚未擁有</option>
+          </select>
+        </div>
+
+        <!-- 第二排：成員快速切換 Chips（選特定團體時展開） -->
+        <div id="memberChipsWrap" class="hidden pt-1 border-t border-zinc-100">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1" id="memberChips"></div>
+        </div>
+
+        <!-- 第三排：收集進度條 + 快捷操作 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-100 text-xs">
+          <div class="flex items-center gap-3 flex-1 min-w-[220px]">
+            <div class="font-bold text-zinc-700 whitespace-nowrap" id="catalogCountLabel">0 / 0 已擁有</div>
+            <div class="flex-1 max-w-xs h-2 bg-zinc-100 rounded-full overflow-hidden">
+              <div id="catalogProgressBar" class="h-full bg-gradient-to-r from-pink-500 to-violet-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <span class="font-extrabold text-pink-600" id="catalogPercent">0%</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-zinc-600">
+              <input id="toggleGrayscale" type="checkbox" class="accent-pink-500 w-3.5 h-3.5" />
+              未擁有灰階顯示
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-zinc-600">
+              <input id="toggleQuickCheck" type="checkbox" class="accent-pink-500 w-3.5 h-3.5" />
+              點擊直接標記擁有
+            </label>
+            <button id="btnResetFilters" class="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold transition">重設篩選</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 卡片網格 -->
+      <div id="catalogGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4"></div>
+
+      <!-- 分頁載入更多 -->
+      <div id="paginationWrap" class="flex items-center justify-center pt-2 hidden">
+        <button id="btnLoadMore" class="px-6 py-2.5 rounded-xl bg-white border border-zinc-200 hover:border-pink-400 hover:text-pink-600 font-bold text-sm shadow-sm transition">
+          載入更多小卡
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================== 分頁 3：9宮格擬真數位卡冊 ===================== -->
+    <section id="view-binder" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-zinc-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-zinc-500">卡冊底色：</span>
+          <button data-theme="cream" class="theme-btn w-6 h-6 rounded-full border-2 border-zinc-300 bg-[#fdf8f0]" title="奶油白"></button>
+          <button data-theme="lavender" class="theme-btn w-6 h-6 rounded-full border-2 border-zinc-300 bg-[#ece4ff]" title="薰衣草紫"></button>
+          <button data-theme="mint" class="theme-btn w-6 h-6 rounded-full border-2 border-zinc-300 bg-[#dcfce7]" title="薄荷綠"></button>
+          <button data-theme="pink" class="theme-btn w-6 h-6 rounded-full border-2 border-zinc-300 bg-[#fce7f3]" title="寶寶粉"></button>
+          <button data-theme="obsidian" class="theme-btn w-6 h-6 rounded-full border-2 border-zinc-300 bg-[#18181b]" title="曜石黑"></button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-zinc-700">
+            <input id="binderOwnedOnly" type="checkbox" class="accent-pink-500 w-3.5 h-3.5" />
+            僅放入「已擁有」小卡
+          </label>
+          <div class="flex items-center gap-1.5">
+            <button id="binderPrev" class="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 font-bold disabled:opacity-40">◀ 上一頁</button>
+            <span id="binderPageInfo" class="px-2 font-extrabold text-zinc-700">1 / 1</span>
+            <button id="binderNext" class="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 font-bold disabled:opacity-40">下一頁 ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 擬真活頁卡冊主體 -->
+      <div class="flex justify-center">
+        <div id="binderShell" class="w-full max-w-3xl rounded-3xl p-4 sm:p-6 shadow-xl border border-black/10 flex gap-3 sm:gap-5 transition-colors duration-300 bg-[#fdf8f0]">
+          <!-- 左側金屬六孔活頁環 -->
+          <div class="w-7 sm:w-10 flex flex-col justify-around py-6 items-center shrink-0">
+            <div class="binder-ring w-7 sm:w-9 h-3.5 rounded-full"></div>
+            <div class="binder-ring w-7 sm:w-9 h-3.5 rounded-full"></div>
+            <div class="binder-ring w-7 sm:w-9 h-3.5 rounded-full"></div>
+            <div class="binder-ring w-7 sm:w-9 h-3.5 rounded-full"></div>
+            <div class="binder-ring w-7 sm:w-9 h-3.5 rounded-full"></div>
+            <div class="binder-ring w-7 sm:w-9 h-3.5 rounded-full"></div>
+          </div>
+
+          <!-- 右側 3x3 透明卡頁 -->
+          <div class="flex-1 bg-white/30 backdrop-blur-sm rounded-2xl p-2.5 sm:p-4 border border-white/60 shadow-inner">
+            <div id="binderGrid" class="grid grid-cols-3 gap-2.5 sm:gap-4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== 彈窗 1：3D 對光檢視 & 行情詳情 ===================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-zinc-200">
+      <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 左側：3D 對光小卡 -->
+        <div class="flex flex-col items-center gap-3">
+          <div class="holo-stage w-full max-w-[270px]">
+            <div id="modalHoloCard" class="holo-card pc-aspect w-full rounded-2xl shadow-xl select-none cursor-grab">
+              <div id="modalCardVisual" class="w-full h-full"></div>
+              <div class="holo-foil"></div>
+              <div class="holo-glare"></div>
+            </div>
+          </div>
+          <p class="text-[11px] text-zinc-400">✨ 移動滑鼠或手指即可體驗 3D 鐳射對光效果</p>
+
+          <!-- 替換實拍圖 -->
+          <div class="flex items-center gap-2 w-full max-w-[270px]">
+            <label class="flex-1 text-center py-2 px-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold cursor-pointer transition">
+              📷 替換實拍圖
+              <input id="replacePhotoInput" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btnClearPhoto" class="hidden py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">還原預設</button>
+          </div>
+        </div>
+
+        <!-- 右側：卡片資料、行情與收藏紀錄 -->
+        <div class="flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span id="modalGroupBadge" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white"></span>
+                  <span id="modalTypeBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-zinc-100 text-zinc-700"></span>
+                </div>
+                <h3 id="modalTitle" class="text-xl font-black text-zinc-900 mt-1.5"></h3>
+                <p id="modalSub" class="text-xs text-zinc-500 mt-0.5"></p>
+              </div>
+              <button id="closeDetailModal" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 font-bold flex items-center justify-center">✕</button>
+            </div>
+
+            <!-- 狀態切換按鈕 -->
+            <div class="grid grid-cols-4 gap-1.5 text-xs font-bold" id="modalStatusBtns">
+              <button data-st="none" class="st-btn py-2 rounded-xl border border-zinc-200 transition">⬜ 未擁有</button>
+              <button data-st="owned" class="st-btn py-2 rounded-xl border border-zinc-200 transition">✅ 已擁有</button>
+              <button data-st="wishlist" class="st-btn py-2 rounded-xl border border-zinc-200 transition">💗 收卡中</button>
+              <button data-st="trading" class="st-btn py-2 rounded-xl border border-zinc-200 transition">🔄 出物中</button>
+            </div>
+
+            <!-- KOCA 行情走勢卡 -->
+            <div class="bg-zinc-50 rounded-2xl p-3.5 border border-zinc-200/80 space-y-2">
+              <div class="flex items-baseline justify-between">
+                <span class="text-xs font-bold text-zinc-500">KOCA 參考成交均價</span>
+                <div class="text-right">
+                  <span id="modalMarketPrice" class="text-lg font-black text-zinc-900"></span>
+                  <span id="modalPriceDelta" class="text-xs font-bold ml-1.5"></span>
+                </div>
+              </div>
+              <div id="modalSparkline" class="w-full h-16"></div>
+              <div class="flex justify-between text-[10px] text-zinc-400">
+                <span>6個月前</span><span>5個月前</span><span>4個月前</span><span>3個月前</span><span>上個月</span><span>本月</span>
+              </div>
+            </div>
+
+            <!-- 個人收藏紀錄表單 -->
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label class="block font-bold text-zinc-600 mb-1">我的入手價 (TWD)</label>
+                <input id="inputPaidPrice" type="number" placeholder="例如 320" class="w-full px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-pink-400" />
+              </div>
+              <div>
+                <label class="block font-bold text-zinc-600 mb-1">卡況紀錄</label>
+                <select id="inputCondition" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white focus:outline-none focus:ring-2 focus:ring-pink-400">
+                  <option value="對光無損">對光無損</option>
+                  <option value="默認廠損">默認廠損</option>
+                  <option value="微瑕／輕微壓痕">微瑕／輕微壓痕</option>
+                  <option value="全新未拆">全新未拆</option>
+                  <option value="有明顯損傷">有明顯損傷</option>
+                </select>
+              </div>
+              <div class="col-span-2">
+                <label class="block font-bold text-zinc-600 mb-1">備註（來源／卡膜尺寸／換卡條件）</label>
+                <input id="inputNote" type="text" placeholder="例如：社團購入、已套 56x87 爆米花紫膜" class="w-full px-3 py-2 rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-pink-400" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-zinc-100">
+            <button id="btnDeleteCustom" class="hidden text-xs font-bold text-red-500 hover:underline">刪除此自訂小卡</button>
+            <button id="btnSaveDetail" class="ml-auto px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition">儲存紀錄</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 彈窗 2：新增自訂小卡 ===================== -->
+  <div id="addModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-zinc-900">新增自訂小卡</h3>
+        <button id="closeAddModal" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 font-bold text-zinc-600">✕</button>
+      </div>
+      <form id="addCardForm" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-zinc-600 mb-1">選擇團體</label>
+            <select id="addGroup" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-zinc-600 mb-1">選擇成員</label>
+            <select id="addMember" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-zinc-600 mb-1">專輯／活動時期</label>
+            <input id="addEra" type="text" required placeholder="例如：Whiplash" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+          </div>
+          <div>
+            <label class="block font-bold text-zinc-600 mb-1">卡種</label>
+            <select id="addType" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white">
+              <option value="專輯卡">專輯卡</option>
+              <option value="通路特典">通路特典</option>
+              <option value="幸運卡">幸運卡</option>
+              <option value="簽售卡">簽售卡</option>
+              <option value="周邊／Objekt">周邊／Objekt</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-zinc-600 mb-1">版本／通路名稱</label>
+            <input id="addChannel" type="text" required placeholder="例如：Apple Music 特典" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+          </div>
+          <div>
+            <label class="block font-bold text-zinc-600 mb-1">參考行情 (TWD)</label>
+            <input id="addPrice" type="number" value="280" class="w-full px-3 py-2 rounded-xl border border-zinc-200" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-zinc-600 mb-1">上傳小卡圖片（選填）</label>
+          <input id="addPhoto" type="file" accept="image/*" class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-pink-50 file:text-pink-600 file:font-bold" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-violet-500 text-white font-bold text-sm shadow-sm hover:opacity-95 transition">
+          加入圖鑑資料庫
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== 彈窗 3：資料備份與還原 ===================== -->
+  <div id="backupModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-zinc-900">收藏資料備份與還原</h3>
+        <button id="closeBackupModal" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 font-bold text-zinc-600">✕</button>
+      </div>
+      <p class="text-xs text-zinc-500 leading-relaxed">
+        所有收藏狀態、入手價、備註與上傳實拍圖皆保存在你的瀏覽器本機。建議定期匯出 JSON 備份檔，方便更換裝置或清除快取後一鍵還原。
+      </p>
+      <div class="grid grid-cols-2 gap-3 text-xs font-bold">
+        <button id="btnExportJSON" class="py-3 px-4 rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 transition">⬇️ 匯出 JSON 備份</button>
+        <label class="py-3 px-4 rounded-xl bg-pink-50 text-pink-600 hover:bg-pink-100 text-center cursor-pointer transition">
+          ⬆️ 匯入還原備份
+          <input id="importJSONInput" type="file" accept=".json" class="hidden" />
+        </label>
+      </div>
+      <div class="pt-2 border-t border-zinc-100 text-right">
+        <button id="btnClearAllData" class="text-xs font-bold text-red-500 hover:underline">重置所有收藏紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-zinc-900 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    /* =========================================================================
+       1. KOCA 37 支熱門女團完整資料庫（5代 / 4代 / 3代與經典）
+       ========================================================================= */
+    const GIRL_GROUPS = [
+      // ==================== 5代女團 (13團) ====================
+      {
+        id: 'babymonster', name: 'BABYMONSTER', ko: '베이비몬스터', gen: '5代女團',
+        colors: ['#e11d48', '#18181b', '#fda4af'],
+        members: [
+          { en: 'Ruka', zh: '河井瑠花' }, { en: 'Pharita', zh: '法麗塔' }, { en: 'Asa', zh: '榎並杏紗' },
+          { en: 'Ahyeon', zh: '雅賢' }, { en: 'Rami', zh: '申廈藍' }, { en: 'Rora', zh: '李茶仁' },
+          { en: 'Chiquita', zh: '奇基塔' }
+        ],
+        eras: ['BABYMONS7ER', 'DRIP', 'WE GO UP']
+      },
+      {
+        id: 'illit', name: 'ILLIT', ko: '아일릿', gen: '5代女團',
+        colors: ['#ec4899', '#a855f7', '#fbcfe8'],
+        members: [
+          { en: 'Yunah', zh: '玧我' }, { en: 'Minju', zh: '民主' }, { en: 'Moka', zh: '境萌花' },
+          { en: 'Wonhee', zh: '沅禧' }, { en: 'Iroha', zh: '外園彩羽' }
+        ],
+        eras: ['SUPER REAL ME', "I'LL LIKE YOU", 'bomb']
+      },
+      {
+        id: 'kissoflife', name: 'KISS OF LIFE', ko: '키스오브라이프', gen: '5代女團',
+        colors: ['#db2777', '#7c3aed', '#f9a8d4'],
+        members: [
+          { en: 'Julie', zh: '茱莉' }, { en: 'Natty', zh: '納蒂' },
+          { en: 'Belle', zh: '貝兒' }, { en: 'Haneul', zh: '天空' }
+        ],
+        eras: ['Midas Touch', 'Sticky', 'Lose Yourself', '224']
+      },
+      {
+        id: 'triples', name: 'tripleS', ko: '트리플에스', gen: '5代女團',
+        colors: ['#2563eb', '#0f172a', '#93c5fd'],
+        members: [
+          { en: 'SeoYeon', zh: 'S1 尹舒妍' }, { en: 'HyeRin', zh: 'S2 鄭慧潾' }, { en: 'JiWoo', zh: 'S3 李知禹' },
+          { en: 'ChaeYeon', zh: 'S4 金采嬿' }, { en: 'YooYeon', zh: 'S5 金琉然' }, { en: 'SooMin', zh: 'S6 金秀珉' },
+          { en: 'NaKyoung', zh: 'S7 金娜景' }, { en: 'YuBin', zh: 'S8 孔裕彬' }, { en: 'Kaede', zh: 'S9 楓' },
+          { en: 'DaHyun', zh: 'S10 徐多賢' }, { en: 'Kotone', zh: 'S11 琴音' }, { en: 'YeonJi', zh: 'S12 郭妍知' },
+          { en: 'Nien', zh: 'S13 許念慈' }, { en: 'SoHyun', zh: 'S14 朴昭玹' }, { en: 'Xinyu', zh: 'S15 周心語' },
+          { en: 'Mayu', zh: 'S16 麻由' }, { en: 'Lynn', zh: 'S17 凜' }, { en: 'JooBin', zh: 'S18 珠彬' },
+          { en: 'HaYeon', zh: 'S19 鄭荷潾' }, { en: 'ShiOn', zh: 'S20 朴示溫' }, { en: 'ChaeWon', zh: 'S21 金采媛' },
+          { en: 'Sullin', zh: 'S22 雪琳' }, { en: 'SeoAh', zh: 'S23 舒雅' }, { en: 'JiYeon', zh: 'S24 智妍' }
+        ],
+        eras: ['ASSEMBLE24', 'Performante', 'ASSEMBLE25', 'Objekt Atom/Binary']
+      },
+      {
+        id: 'meovv', name: 'MEOVV', ko: '미야오', gen: '5代女團',
+        colors: ['#18181b', '#52525b', '#e4e4e7'],
+        members: [
+          { en: 'Sooin', zh: '秀仁' }, { en: 'Gawon', zh: '佳媛' }, { en: 'Anna', zh: '田中杏奈' },
+          { en: 'Narin', zh: '羅麟' }, { en: 'Ella', zh: '艾拉' }
+        ],
+        eras: ['MEOW', 'TOXIC', 'MY EYES OPEN VVIDE']
+      },
+      {
+        id: 'izna', name: 'izna', ko: '이즈나', gen: '5代女團',
+        colors: ['#6366f1', '#ec4899', '#c7d2fe'],
+        members: [
+          { en: 'Mai', zh: '富岡茉衣' }, { en: 'Jeemin', zh: '房智玟' }, { en: 'Jiyoon', zh: '尹智允' },
+          { en: 'Koko', zh: '奈良井瑚瑚' }, { en: 'Sarang', zh: '柳思朗' }, { en: 'Jungeun', zh: '崔庭銀' },
+          { en: 'Saebi', zh: '鄭勢譬' }
+        ],
+        eras: ['N/a', 'SIGN', 'BEEP']
+      },
+      {
+        id: 'hearts2hearts', name: 'Hearts2Hearts', ko: '하츠투하츠', gen: '5代女團',
+        colors: ['#38bdf8', '#818cf8', '#e0f2fe'],
+        members: [
+          { en: 'Jiwoo', zh: '智友' }, { en: 'Carmen', zh: '卡門' }, { en: 'Yuha', zh: '柳河' },
+          { en: 'Stella', zh: '絲黛拉' }, { en: 'Juun', zh: '主恩' }, { en: 'A-na', zh: '伊娜' },
+          { en: 'Ian', zh: '伊安' }, { en: 'Ye-on', zh: '藝溫' }
+        ],
+        eras: ['The Chase', 'STYLE']
+      },
+      {
+        id: 'kiiikiii', name: 'KiiiKiii', ko: '키키', gen: '5代女團',
+        colors: ['#84cc16', '#0ea5e9', '#ecfccb'],
+        members: [
+          { en: 'Jiyu', zh: '知裕' }, { en: 'Leesol', zh: '李率' }, { en: 'Sui', zh: '秀伊' },
+          { en: 'Haum', zh: '夏音' }, { en: 'Kya', zh: '基雅' }
+        ],
+        eras: ['UNCUT GEM', 'I DO ME']
+      },
+      {
+        id: 'qwer', name: 'QWER', ko: '큐더블유이알', gen: '5代女團',
+        colors: ['#0284c7', '#f43f5e', '#bae6fd'],
+        members: [
+          { en: 'Chodan', zh: 'Q 喬丹' }, { en: 'Magenta', zh: 'W 瑪詹塔' },
+          { en: 'Hina', zh: 'E 希娜' }, { en: 'Siyeon', zh: 'R 始娟' }
+        ],
+        eras: ['MANITO', "Algorithm's Blossom", 'In a million noises']
+      },
+      {
+        id: 'fiftyfifty', name: 'FIFTY FIFTY', ko: '피프티피프티', gen: '5代女團',
+        colors: ['#f472b6', '#fb7185', '#fce7f3'],
+        members: [
+          { en: 'Keena', zh: '宋紫京' }, { en: 'Chanelle Moon', zh: '文夏奈爾' }, { en: 'Yewon', zh: '孫藝媛' },
+          { en: 'Hana', zh: '林荷藍' }, { en: 'Athena', zh: '楊雅典娜' }
+        ],
+        eras: ['LOVE TUNE', 'Day & Night']
+      },
+      {
+        id: 'rescene', name: 'RESCENE', ko: '리센느', gen: '5代女團',
+        colors: ['#a855f7', '#ec4899', '#f3e8ff'],
+        members: [
+          { en: 'Woni', zh: '元伊' }, { en: 'Liv', zh: '莉芙' }, { en: 'Minami', zh: '南美' },
+          { en: 'May', zh: '梅伊' }, { en: 'Zena', zh: '潔娜' }
+        ],
+        eras: ['Re:Scene', 'SCENEDROME', 'Glow Up']
+      },
+      {
+        id: 'unis', name: 'UNIS', ko: '유니스', gen: '5代女團',
+        colors: ['#f43f5e', '#f59e0b', '#ffe4e6'],
+        members: [
+          { en: 'Hyeonju', zh: '陳賢珠' }, { en: 'Nana', zh: '娜娜' }, { en: 'Gehlee', zh: '潔莉' },
+          { en: 'Kotoko', zh: '琴子' }, { en: 'Yunha', zh: '方允河' }, { en: 'Elisia', zh: '艾莉西亞' },
+          { en: 'Yoona', zh: '吳允兒' }, { en: 'Seowon', zh: '林書媛' }
+        ],
+        eras: ['WE UNIS', 'CURIOUS', 'SWICY']
+      },
+      {
+        id: 'youngposse', name: 'YOUNG POSSE', ko: '영파씨', gen: '5代女團',
+        colors: ['#f97316', '#18181b', '#fed7aa'],
+        members: [
+          { en: 'Sunhye', zh: '鄭善惠' }, { en: 'Yeonjung', zh: '魏延靜' }, { en: 'Jiana', zh: '智雅娜' },
+          { en: 'Doeun', zh: '金度恩' }, { en: 'Jieun', zh: '韓知恩' }
+        ],
+        eras: ['XXL', 'ATE THAT', 'COLD']
+      },
+
+      // ==================== 4代女團 (15團) ====================
+      {
+        id: 'aespa', name: 'aespa', ko: '에스파', gen: '4代女團',
+        colors: ['#7c3aed', '#06b6d4', '#ddd6fe'],
+        members: [
+          { en: 'Karina', zh: '柳智敏' }, { en: 'Giselle', zh: '內永枝利' },
+          { en: 'Winter', zh: '金旼炡' }, { en: 'Ningning', zh: '寧寧' }
+        ],
+        eras: ['MY WORLD', 'Drama', 'Armageddon', 'Whiplash', 'Dirty Work']
+      },
+      {
+        id: 'ive', name: 'IVE', ko: '아이브', gen: '4代女團',
+        colors: ['#e11d48', '#fb7185', '#ffe4e6'],
+        members: [
+          { en: 'Yujin', zh: '安俞真' }, { en: 'Gaeul', zh: '秋天' }, { en: 'Rei', zh: '直井怜' },
+          { en: 'Wonyoung', zh: '張員瑛' }, { en: 'Liz', zh: '金志垣' }, { en: 'Leeseo', zh: '李瑞' }
+        ],
+        eras: ["I've IVE", "I'VE MINE", 'IVE SWITCH', 'IVE EMPATHY']
+      },
+      {
+        id: 'newjeans', name: 'NewJeans', ko: '뉴진스', gen: '4代女團',
+        colors: ['#3b82f6', '#22c55e', '#dbeafe'],
+        members: [
+          { en: 'Minji', zh: '金玟池' }, { en: 'Hanni', zh: '范玉欣' }, { en: 'Danielle', zh: '丹妮爾' },
+          { en: 'Haerin', zh: '姜諧潾' }, { en: 'Hyein', zh: '李惠仁' }
+        ],
+        eras: ['OMG', 'Get Up', 'How Sweet', 'Supernatural']
+      },
+      {
+        id: 'lesserafim', name: 'LE SSERAFIM', ko: '르세라핌', gen: '4代女團',
+        colors: ['#0f172a', '#2563eb', '#cbd5e1'],
+        members: [
+          { en: 'Sakura', zh: '宮脇咲良' }, { en: 'Chaewon', zh: '金采源' }, { en: 'Yunjin', zh: '許允眞' },
+          { en: 'Kazuha', zh: '中村一葉' }, { en: 'Eunchae', zh: '洪恩採' }
+        ],
+        eras: ['UNFORGIVEN', 'EASY', 'CRAZY', 'HOT']
+      },
+      {
+        id: 'idle', name: 'i-dle ((G)I-DLE)', ko: '아이들', gen: '4代女團',
+        colors: ['#be123c', '#7e22ce', '#fecdd3'],
+        members: [
+          { en: 'Miyeon', zh: '曹薇娟' }, { en: 'Minnie', zh: '米妮' }, { en: 'Soyeon', zh: '田小娟' },
+          { en: 'Yuqi', zh: '宋雨琦' }, { en: 'Shuhua', zh: '葉舒華' }
+        ],
+        eras: ['I feel', '2', 'I SWAY', 'We are']
+      },
+      {
+        id: 'nmixx', name: 'NMIXX', ko: '엔믹스', gen: '4代女團',
+        colors: ['#0284c7', '#4f46e5', '#bae6fd'],
+        members: [
+          { en: 'Lily', zh: '朴珍' }, { en: 'Haewon', zh: '吳海嫄' }, { en: 'Sullyoon', zh: '薛侖娥' },
+          { en: 'Bae', zh: '裴眞率' }, { en: 'Jiwoo', zh: '金智佑' }, { en: 'Kyujin', zh: '張圭珍' }
+        ],
+        eras: ['Fe3O4: BREAK', 'Fe3O4: STICK OUT', 'Fe3O4: FORWARD']
+      },
+      {
+        id: 'itzy', name: 'ITZY', ko: '있지', gen: '4代女團',
+        colors: ['#f43f5e', '#eab308', '#fef08a'],
+        members: [
+          { en: 'Yeji', zh: '黃禮志' }, { en: 'Lia', zh: '崔智壽' }, { en: 'Ryujin', zh: '申留眞' },
+          { en: 'Chaeryeong', zh: '李彩領' }, { en: 'Yuna', zh: '申有娜' }
+        ],
+        eras: ['KILL MY DOUBT', 'BORN TO BE', 'GOLD', 'Girls Will Be Girls']
+      },
+      {
+        id: 'stayc', name: 'STAYC', ko: '스테이씨', gen: '4代女團',
+        colors: ['#ec4899', '#14b8a6', '#fbcfe8'],
+        members: [
+          { en: 'Sumin', zh: '裵秀珉' }, { en: 'Sieun', zh: '朴蒔恩' }, { en: 'Isa', zh: '李彩英' },
+          { en: 'Seeun', zh: '尹勢銀' }, { en: 'Yoon', zh: '沈姿潤' }, { en: 'J', zh: '張叡恩' }
+        ],
+        eras: ['TEENFRESH', 'Metamorphic', 'S']
+      },
+      {
+        id: 'kep1er', name: 'Kep1er', ko: '케플러', gen: '4代女團',
+        colors: ['#8b5cf6', '#facc15', '#ede9fe'],
+        members: [
+          { en: 'Yujin', zh: '崔有眞' }, { en: 'Xiaoting', zh: '沈小婷' }, { en: 'Chaehyun', zh: '金采炫' },
+          { en: 'Dayeon', zh: '金多娟' }, { en: 'Hikaru', zh: '江崎光' }, { en: 'Bahiyyih', zh: '休寧巴伊葉' },
+          { en: 'Youngeun', zh: '徐永恩' }, { en: 'Mashiro', zh: '坂本舞白' }, { en: 'Yeseo', zh: '姜睿序' }
+        ],
+        eras: ['Kep1going On', 'TIPI-TAP', 'BUBBLE GUM']
+      },
+      {
+        id: 'fromis9', name: 'fromis_9', ko: '프로미스나인', gen: '4代女團',
+        colors: ['#fb7185', '#38bdf8', '#ffe4e6'],
+        members: [
+          { en: 'Saerom', zh: '李賽綸' }, { en: 'Hayoung', zh: '宋河英' }, { en: 'Jiwon', zh: '朴池原' },
+          { en: 'Jisun', zh: '盧知宣' }, { en: 'Seoyeon', zh: '李瑞淵' }, { en: 'Chaeyoung', zh: '李采映' },
+          { en: 'Nagyung', zh: '李娜炅' }, { en: 'Jiheon', zh: '白知憲' }
+        ],
+        eras: ['Unlock My World', 'Supersonic', 'From Our 20s']
+      },
+      {
+        id: 'viviz', name: 'VIVIZ', ko: '비비지', gen: '4代女團',
+        colors: ['#a855f7', '#3b82f6', '#f3e8ff'],
+        members: [
+          { en: 'Eunha', zh: '銀河' }, { en: 'SinB', zh: '信飛' }, { en: 'Umji', zh: '嚴智' }
+        ],
+        eras: ['VERSUS', 'VOYAGE', 'A Montage of ( )']
+      },
+      {
+        id: 'xg', name: 'XG', ko: '엑스지', gen: '4代女團',
+        colors: ['#0f172a', '#06b6d4', '#cffafe'],
+        members: [
+          { en: 'Jurin', zh: '珠琳' }, { en: 'Chisa', zh: '千紗' }, { en: 'Hinata', zh: '日向' },
+          { en: 'Harvey', zh: '哈維' }, { en: 'Juria', zh: '珠莉亞' }, { en: 'Maya', zh: '麻耶' },
+          { en: 'Cocona', zh: '心奈' }
+        ],
+        eras: ['NEW DNA', 'WOKE UP', 'AWE']
+      },
+      {
+        id: 'niziu', name: 'NiziU', ko: '니쥬', gen: '4代女團',
+        colors: ['#f472b6', '#60a5fa', '#fce7f3'],
+        members: [
+          { en: 'Mako', zh: '真子' }, { en: 'Rio', zh: '梨緒' }, { en: 'Maya', zh: '勝村摩耶' },
+          { en: 'Riku', zh: '大江梨久' }, { en: 'Ayaka', zh: '新井彩花' }, { en: 'Mayuka', zh: '小合麻由佳' },
+          { en: 'Rima', zh: '橫井里茉' }, { en: 'Miihi', zh: '鈴野未光' }, { en: 'Nina', zh: '牧野仁菜' }
+        ],
+        eras: ['Press Play', 'RISE UP', 'LOVE LINE']
+      },
+      {
+        id: 'artms', name: 'ARTMS', ko: '아르테미스', gen: '4代女團',
+        colors: ['#4338ca', '#ec4899', '#e0e7ff'],
+        members: [
+          { en: 'Heejin', zh: '田姬振' }, { en: 'Haseul', zh: '趙夏瑟' }, { en: 'Kim Lip', zh: '金定恩' },
+          { en: 'Jinsoul', zh: '鄭眞率' }, { en: 'Choerry', zh: '崔𣫙琳' }
+        ],
+        eras: ['Dall', 'Club Icarus', 'Objekt']
+      },
+      {
+        id: 'billlie', name: 'Billlie', ko: '빌리', gen: '4代女團',
+        colors: ['#7c3aed', '#f43f5e', '#ede9fe'],
+        members: [
+          { en: 'Moon Sua', zh: '文秀雅' }, { en: 'Suhyeon', zh: '金秀炫' }, { en: 'Haram', zh: '金夏藍' },
+          { en: 'Tsuki', zh: '福富月' }, { en: 'Sheon', zh: '金秀妍' }, { en: 'Siyoon', zh: '金始玧' },
+          { en: 'Haruna', zh: '大里春菜' }
+        ],
+        eras: ['the Billage of perception', 'appendix: Of All We Have Lost']
+      },
+
+      // ==================== 3代與經典女團 (9團) ====================
+      {
+        id: 'twice', name: 'TWICE', ko: '트와이스', gen: '3代與經典',
+        colors: ['#fb7185', '#f59e0b', '#ffedd5'],
+        members: [
+          { en: 'Nayeon', zh: '林娜璉' }, { en: 'Jeongyeon', zh: '俞定延' }, { en: 'Momo', zh: '平井桃' },
+          { en: 'Sana', zh: '湊崎紗夏' }, { en: 'Jihyo', zh: '朴志效' }, { en: 'Mina', zh: '名井南' },
+          { en: 'Dahyun', zh: '金多賢' }, { en: 'Chaeyoung', zh: '孫彩瑛' }, { en: 'Tzuyu', zh: '周子瑜' }
+        ],
+        eras: ['READY TO BE', 'With YOU-th', 'STRATEGY', 'THIS IS FOR']
+      },
+      {
+        id: 'blackpink', name: 'BLACKPINK', ko: '블랙핑크', gen: '3代與經典',
+        colors: ['#18181b', '#ec4899', '#fbcfe8'],
+        members: [
+          { en: 'Jisoo', zh: '金智秀' }, { en: 'Jennie', zh: '金珍妮' },
+          { en: 'Rosé', zh: '朴彩英' }, { en: 'Lisa', zh: '莉莎' }
+        ],
+        eras: ['THE ALBUM', 'BORN PINK', 'SOLO COLLECTION']
+      },
+      {
+        id: 'redvelvet', name: 'Red Velvet', ko: '레드벨벳', gen: '3代與經典',
+        colors: ['#e11d48', '#f97316', '#fecdd3'],
+        members: [
+          { en: 'Irene', zh: '裴柱現' }, { en: 'Seulgi', zh: '姜瑟琪' }, { en: 'Wendy', zh: '孫承完' },
+          { en: 'Joy', zh: '朴秀英' }, { en: 'Yeri', zh: '金藝琳' }
+        ],
+        eras: ['The ReVe Festival 2022', 'Chill Kill', 'Cosmic']
+      },
+      {
+        id: 'ohmygirl', name: 'OH MY GIRL', ko: '오마이걸', gen: '3代與經典',
+        colors: ['#f472b6', '#38bdf8', '#fce7f3'],
+        members: [
+          { en: 'Hyojung', zh: '崔效定' }, { en: 'Mimi', zh: '金美賢' }, { en: 'YooA', zh: '柳諟我' },
+          { en: 'Seunghee', zh: '玄勝熙' }, { en: 'Yubin', zh: '裵洧彬' }, { en: 'Arin', zh: '崔乂園' }
+        ],
+        eras: ['Golden Hourglass', 'Dreamy Resonance']
+      },
+      {
+        id: 'mamamoo', name: 'MAMAMOO', ko: '마마무', gen: '3代與經典',
+        colors: ['#10b981', '#0f766e', '#d1fae5'],
+        members: [
+          { en: 'Solar', zh: '金容仙' }, { en: 'Moonbyul', zh: '文星伊' },
+          { en: 'Wheein', zh: '丁輝人' }, { en: 'Hwasa', zh: '安惠眞' }
+        ],
+        eras: ['MIC ON', 'MY CON', 'SOLO & UNIT']
+      },
+      {
+        id: 'dreamcatcher', name: 'Dreamcatcher', ko: '드림캐쳐', gen: '3代與經典',
+        colors: ['#991b1b', '#18181b', '#fecaca'],
+        members: [
+          { en: 'JiU', zh: '金旼祉' }, { en: 'SuA', zh: '金寶羅' }, { en: 'Siyeon', zh: '李始娟' },
+          { en: 'Handong', zh: '韓東' }, { en: 'Yoohyeon', zh: '金裕賢' }, { en: 'Dami', zh: '李愈彬' },
+          { en: 'Gahyun', zh: '李佳泫' }
+        ],
+        eras: ['VillainS', 'VirtuouS']
+      },
+      {
+        id: 'wjsn', name: 'WJSN (宇宙少女)', ko: '우주소녀', gen: '3代與經典',
+        colors: ['#4f46e5', '#ec4899', '#e0e7ff'],
+        members: [
+          { en: 'Seola', zh: '雪娥' }, { en: 'Bona', zh: '苞娜' }, { en: 'Exy', zh: '秋昭貞' },
+          { en: 'Soobin', zh: '秀斌' }, { en: 'Luda', zh: '李露朵' }, { en: 'Dawon', zh: '多願' },
+          { en: 'Eunseo', zh: '恩熙' }, { en: 'Yeoreum', zh: '夏天' }, { en: 'Dayoung', zh: '多榮' },
+          { en: 'Yeonjung', zh: '俞璉靜' }
+        ],
+        eras: ['UNNATURAL', 'Sequence']
+      },
+      {
+        id: 'apink', name: 'Apink', ko: '에이핑크', gen: '3代與經典',
+        colors: ['#ec4899', '#f472b6', '#fce7f3'],
+        members: [
+          { en: 'Chorong', zh: '朴初瓏' }, { en: 'Bomi', zh: '尹普美' }, { en: 'Eunji', zh: '鄭恩地' },
+          { en: 'Namjoo', zh: '金南珠' }, { en: 'Hayoung', zh: '吳夏榮' }
+        ],
+        eras: ['HORN', 'SELF', 'Wait Me There']
+      },
+      {
+        id: 'snsd', name: "Girls' Generation (少女時代)", ko: '소녀시대', gen: '3代與經典',
+        colors: ['#f472b6', '#ec4899', '#fce7f3'],
+        members: [
+          { en: 'Taeyeon', zh: '金太妍' }, { en: 'Sunny', zh: '李純揆' }, { en: 'Tiffany', zh: '黃美英' },
+          { en: 'Hyoyeon', zh: '金孝淵' }, { en: 'Yuri', zh: '權俞利' }, { en: 'Sooyoung', zh: '崔秀英' },
+          { en: 'Yoona', zh: '林潤娥' }, { en: 'Seohyun', zh: '徐朱玄' }
+        ],
+        eras: ['FOREVER 1', 'SOLO & CONCERT']
+      }
+    ];
+
+    /* =========================================================================
+       2. KOCA 圖鑑卡位生成器（確定性雜湊，保證每次開啟卡片 ID 與行情一致）
+       ========================================================================= */
+    const CHANNELS = [
+      { type: '專輯卡', label: 'Photobook 專輯卡 Ver.A', base: 180 },
+      { type: '專輯卡', label: 'Digipack 單封卡', base: 150 },
+      { type: '通路特典', label: 'Apple Music 特典', base: 340 },
+      { type: '通路特典', label: 'Withmuu 通路特典', base: 360 },
+      { type: '通路特典', label: 'Ktown4u 特典卡', base: 320 },
+      { type: '幸運卡', label: 'Soundwave 幸運卡 LD', base: 460 },
+      { type: '簽售卡', label: 'Makestar 視訊簽售卡', base: 490 },
+      { type: '周邊／Objekt', label: 'MD 滿額卡／Objekt', base: 380 }
+    ];
+
+    function simpleHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h);
+    }
+
+    function generateBaseCatalog() {
+      const cards = [];
+      GIRL_GROUPS.forEach((g) => {
+        // 避免大型團體(24人)膨脹過大，控制每人產生 4~6 張代表性時期卡位
+        const erasToUse = g.members.length >= 15 ? g.eras.slice(0, 2) : g.eras.slice(0, 3);
+        const slotsPerEra = g.members.length >= 15 ? 2 : 2;
+
+        g.members.forEach((m, mIdx) => {
+          erasToUse.forEach((era, eIdx) => {
+            for (let s = 0; s < slotsPerEra; s++) {
+              const seed = simpleHash(`${g.id}-${m.en}-${era}-${s}`);
+              const ch = s === 0
+                ? CHANNELS[seed % 2] // 第一張為專輯卡
+                : CHANNELS[2 + (seed % (CHANNELS.length - 2))]; // 第二張為特典/幸運/簽售/周邊
+
+              // tripleS 與 ARTMS 的 Objekt 專屬強化
+              const isObjekt = (g.id === 'triples' || g.id === 'artms') && era.includes('Objekt');
+              const cardType = isObjekt ? '周邊／Objekt' : ch.type;
+              const channelLabel = isObjekt ? `Cosmo Objekt #${101 + (seed % 20)}` : ch.label;
+
+              const priceVariance = (seed % 18) * 15;
+              const marketPrice = Math.round((ch.base + priceVariance) / 10) * 10;
+
+              // 生成 6 個月價格走勢
+              const trend = [];
+              let p = Math.round(marketPrice * (0.85 + ((seed % 25) / 100)));
+              for (let i = 0; i < 5; i++) {
+                trend.push(p);
+                const step = (((seed >> (i * 3)) % 9) - 4) * 12;
+                p = Math.max(80, p + step);
+              }
+              trend.push(marketPrice);
+
+              const codePrefix = g.id.slice(0, 4).toUpperCase();
+              const memCode = m.en.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
+              const cardId = `${g.id}__${mIdx}__${eIdx}__${s}`;
+
+              cards.push({
+                id: cardId,
+                code: `${codePrefix}-${memCode}-${eIdx + 1}0${s + 1}`,
+                groupId: g.id,
+                groupName: g.name,
+                groupKo: g.ko,
+                gen: g.gen,
+                colors: g.colors,
+                memberEn: m.en,
+                memberZh: m.zh,
+                era,
+                type: cardType,
+                channel: channelLabel,
+                marketPrice,
+                trend,
+                pattern: seed % 4,
+                isCustom: false
+              });
+            }
+          });
+        });
+      });
+      return cards;
+    }
+
+    /* =========================================================================
+       3. 應用程式狀態與 LocalStorage 差分持久化
+       ========================================================================= */
+    const STORAGE_KEY = 'koca_mini_gg_v2';
+
+    const state = {
+      activeTab: 'groups',
+      lobbyGen: 'ALL',
+      lobbySearch: '',
+      // 圖鑑篩選
+      filterGen: 'ALL',
+      filterGroup: 'ALL',
+      filterMember: 'ALL',
+      filterEra: 'ALL',
+      filterType: 'ALL',
+      filterStatus: 'ALL',
+      search: '',
+      grayscaleUnowned: false,
+      quickCheck: false,
+      pageSize: 48,
+      visibleCount: 48,
+      // 9宮格卡冊
+      binderTheme: 'cream',
+      binderOwnedOnly: false,
+      binderPage: 1,
+      // 資料
+      baseCards: [],
+      customCards: [],
+      userMap: {}, // { [cardId]: { status, paidPrice, condition, note, photo } }
+      selectedCardId: null
+    };
+
+    function loadSavedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.userMap = parsed.userMap || {};
+          state.customCards = parsed.customCards || [];
+          state.binderTheme = parsed.binderTheme || 'cream';
+        }
+      } catch (e) {
+        console.warn('無法讀取儲存紀錄', e);
+      }
+    }
+
+    function persistData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          userMap: state.userMap,
+          customCards: state.customCards,
+          binderTheme: state.binderTheme
+        }));
+      } catch (e) {
+        showToast('⚠️ 瀏覽器儲存空間不足，建議先匯出 JSON 備份或減少實拍圖');
+      }
+    }
+
+    function getAllCards() {
+      return [...state.customCards, ...state.baseCards];
+    }
+
+    function getUserRecord(cardId) {
+      return state.userMap[cardId] || { status: 'none', paidPrice: '', condition: '對光無損', note: '', photo: '' };
+    }
+
+    function setUserRecord(cardId, patch) {
+      const curr = getUserRecord(cardId);
+      state.userMap[cardId] = { ...curr, ...patch };
+      persistData();
+    }
+
+    function getFilteredCards() {
+      const q = state.search.trim().toLowerCase();
+      return getAllCards().filter(c => {
+        if (state.filterGen !== 'ALL' && c.gen !== state.filterGen) return false;
+        if (state.filterGroup !== 'ALL' && c.groupId !== state.filterGroup) return false;
+        if (state.filterMember !== 'ALL' && c.memberEn !== state.filterMember) return false;
+        if (state.filterEra !== 'ALL' && c.era !== state.filterEra) return false;
+        if (state.filterType !== 'ALL' && c.type !== state.filterType) return false;
+        const rec = getUserRecord(c.id);
+        if (state.filterStatus !== 'ALL' && rec.status !== state.filterStatus) return false;
+        if (q) {
+          const hay = `${c.groupName} ${c.groupKo} ${c.memberEn} ${c.memberZh} ${c.era} ${c.channel} ${c.type} ${c.code}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    /* =========================================================================
+       4. 工具函式（防 XSS、圖片壓縮、Toast、精美卡面 HTML 生成）
+       ========================================================================= */
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('opacity-0'), 2400);
+    }
+
+    function compressImage(file, maxW = 540, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderCardArtworkHTML(card, rec, compact = false) {
+      if (rec.photo) {
+        return `<img src="${rec.photo}" alt="${esc(card.memberEn)}" class="w-full h-full object-cover" loading="lazy" />`;
+      }
+      const [c1, c2, c3] = card.colors;
+      const deg = [135, 160, 210, 45][card.pattern || 0];
+      const deco = [
+        `<div class="absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-25" style="background:${c3}"></div><div class="absolute bottom-8 -left-6 w-20 h-20 rounded-full opacity-20" style="background:#fff"></div>`,
+        `<div class="absolute inset-2 rounded-xl border border-white/30 pointer-events-none"></div><div class="absolute top-3 right-3 text-white/30 text-2xl font-black">✦</div>`,
+        `<div class="absolute -bottom-8 -right-4 w-28 h-28 rotate-12 rounded-3xl opacity-20" style="background:${c3}"></div><div class="absolute top-4 left-3 text-white/25 text-xs tracking-widest font-bold">PHOTOCARD</div>`,
+        `<div class="absolute inset-0 opacity-15" style="background-image:radial-gradient(#fff 1px, transparent 1px); background-size:12px 12px;"></div>`
+      ][card.pattern || 0];
+
+      return `
+        <div class="w-full h-full relative flex flex-col justify-between p-2.5 sm:p-3 text-white select-none overflow-hidden"
+             style="background: linear-gradient(${deg}deg, ${c1} 0%, ${c2} 100%);">
+          ${deco}
+          <div class="relative z-10 flex items-center justify-between gap-1">
+            <span class="px-1.5 py-0.5 rounded bg-black/25 backdrop-blur-sm text-[9px] font-extrabold tracking-wider uppercase truncate max-w-[75%]">${esc(card.groupName)}</span>
+            <span class="text-[9px] font-bold opacity-80">★</span>
+          </div>
+
+          <div class="relative z-10 my-auto text-center px-1">
+            <div class="${compact ? 'text-sm sm:text-base' : 'text-base sm:text-lg'} font-black tracking-tight leading-tight drop-shadow-sm">${esc(card.memberEn)}</div>
+            <div class="text-[10px] sm:text-xs font-medium opacity-90 mt-0.5">${esc(card.memberZh)}</div>
+          </div>
+
+          <div class="relative z-10 space-y-1">
+            <div class="px-1.5 py-0.5 rounded-md bg-white/20 backdrop-blur-sm text-[9px] font-bold truncate text-center">${esc(card.era)}</div>
+            <div class="flex items-center justify-between text-[8px] opacity-80 font-mono">
+              <span class="truncate max-w-[68%]">${esc(card.channel)}</span>
+              <span>${esc(card.code.split('-').pop())}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function statusBadgeHTML(status) {
+      if (status === 'owned') return `<span class="px-1.5 py-0.5 rounded-md bg-emerald-500 text-white text-[10px] font-extrabold shadow">✓ 已擁有</span>`;
+      if (status === 'wishlist') return `<span class="px-1.5 py-0.5 rounded-md bg-pink-500 text-white text-[10px] font-extrabold shadow">♥ 收卡中</span>`;
+      if (status === 'trading') return `<span class="px-1.5 py-0.5 rounded-md bg-sky-500 text-white text-[10px] font-extrabold shadow">⇄ 出物中</span>`;
+      return '';
+    }
+
+    /* =========================================================================
+       5. 畫面渲染：頂部統計、女團大廳、圖鑑網格、9宮格卡冊
+       ========================================================================= */
+    function updateHeaderStats() {
+      const all = getAllCards();
+      const owned = all.filter(c => getUserRecord(c.id).status === 'owned').length;
+      const totalMembers = GIRL_GROUPS.reduce((sum, g) => sum + g.members.length, 0);
+      document.getElementById('headerStats').textContent =
+        `${GIRL_GROUPS.length} 支女團 · ${totalMembers} 位成員 · 共 ${all.length} 張圖鑑（已收集 ${owned} 張）`;
+    }
+
+    function renderTabs() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = active
+          ? 'tab-btn px-3 py-1.5 rounded-lg transition bg-white text-zinc-900 shadow-sm'
+          : 'tab-btn px-3 py-1.5 rounded-lg transition text-zinc-500 hover:text-zinc-800';
+      });
+      document.getElementById('view-groups').classList.toggle('hidden', state.activeTab !== 'groups');
+      document.getElementById('view-catalog').classList.toggle('hidden', state.activeTab !== 'catalog');
+      document.getElementById('view-binder').classList.toggle('hidden', state.activeTab !== 'binder');
+
+      if (state.activeTab === 'groups') renderGroupsLobby();
+      if (state.activeTab === 'catalog') renderCatalog();
+      if (state.activeTab === 'binder') renderBinder();
+    }
+
+    function renderGroupsLobby() {
+      const all = getAllCards();
+      const q = state.lobbySearch.trim().toLowerCase();
+      const grid = document.getElementById('groupsGrid');
+
+      const filteredGroups = GIRL_GROUPS.filter(g => {
+        if (state.lobbyGen !== 'ALL' && g.gen !== state.lobbyGen) return false;
+        if (q) {
+          const hay = `${g.name} ${g.ko} ${g.members.map(m => `${m.en} ${m.zh}`).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filteredGroups.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-16 text-zinc-400 text-sm font-bold">找不到符合「${esc(state.lobbySearch)}」的女團或成員</div>`;
+        return;
+      }
+
+      grid.innerHTML = filteredGroups.map(g => {
+        const gCards = all.filter(c => c.groupId === g.id);
+        const owned = gCards.filter(c => getUserRecord(c.id).status === 'owned').length;
+        const pct = gCards.length ? Math.round((owned / gCards.length) * 100) : 0;
+        const [c1, c2] = g.colors;
+        const previewMembers = g.members.slice(0, 6).map(m => m.en).join(' · ') + (g.members.length > 6 ? ` 等 ${g.members.length} 人` : '');
+
+        return `
+          <div data-open-group="${esc(g.id)}" class="group-card cursor-pointer bg-white rounded-2xl border border-zinc-200/80 hover:border-pink-400 hover:shadow-md transition overflow-hidden flex flex-col">
+            <div class="h-20 p-4 flex items-end justify-between text-white relative overflow-hidden" style="background:linear-gradient(135deg, ${c1}, ${c2});">
+              <div class="relative z-10">
+                <div class="text-[10px] font-bold opacity-85">${esc(g.gen)} · ${g.members.length}人</div>
+                <div class="text-lg font-black tracking-tight leading-tight">${esc(g.name)}</div>
+              </div>
+              <div class="relative z-10 text-xs font-bold opacity-80">${esc(g.ko)}</div>
+            </div>
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+              <div class="text-[11px] text-zinc-500 leading-relaxed line-clamp-2">${esc(previewMembers)}</div>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] font-bold">
+                  <span class="text-zinc-600">圖鑑進度 ${owned} / ${gCards.length}</span>
+                  <span class="text-pink-600">${pct}%</span>
+                </div>
+                <div class="h-1.5 bg-zinc-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all" style="width:${pct}%; background:linear-gradient(90deg, ${c1}, ${c2})"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateFilterSelects() {
+      const groupSel = document.getElementById('filterGroup');
+      const groupsByGen = state.filterGen === 'ALL'
+        ? GIRL_GROUPS
+        : GIRL_GROUPS.filter(g => g.gen === state.filterGen);
+
+      const currGroup = state.filterGroup;
+      groupSel.innerHTML = `<option value="ALL">全部女團 (${groupsByGen.length})</option>` +
+        groupsByGen.map(g => `<option value="${esc(g.id)}">${esc(g.name)} (${g.members.length}人)</option>`).join('');
+
+      if (groupsByGen.some(g => g.id === currGroup)) {
+        groupSel.value = currGroup;
+      } else {
+        state.filterGroup = 'ALL';
+        state.filterMember = 'ALL';
+        groupSel.value = 'ALL';
+      }
+
+      // 更新時期選單
+      const eraSel = document.getElementById('filterEra');
+      const eraSet = new Set();
+      getAllCards().forEach(c => {
+        if (state.filterGroup === 'ALL' || c.groupId === state.filterGroup) {
+          if (state.filterGen === 'ALL' || c.gen === state.filterGen) {
+            eraSet.add(c.era);
+          }
+        }
+      });
+      const eras = Array.from(eraSet);
+      eraSel.innerHTML = `<option value="ALL">全部專輯時期</option>` +
+        eras.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
+      if (eras.includes(state.filterEra)) eraSel.value = state.filterEra;
+      else { state.filterEra = 'ALL'; eraSel.value = 'ALL'; }
+
+      // 更新成員 Chips
+      const wrap = document.getElementById('memberChipsWrap');
+      const chips = document.getElementById('memberChips');
+      if (state.filterGroup !== 'ALL') {
+        const g = GIRL_GROUPS.find(x => x.id === state.filterGroup);
+        if (g) {
+          wrap.classList.remove('hidden');
+          chips.innerHTML = `<button data-member="ALL" class="member-chip shrink-0 px-3 py-1 rounded-full text-xs font-bold transition ${state.filterMember === 'ALL' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'}">全員 (${g.members.length})</button>` +
+            g.members.map(m => {
+              const active = state.filterMember === m.en;
+              return `<button data-member="${esc(m.en)}" class="member-chip shrink-0 px-3 py-1 rounded-full text-xs font-bold transition ${active ? 'bg-pink-500 text-white shadow-sm' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'}">${esc(m.en)} <span class="opacity-75 font-normal">${esc(m.zh)}</span></button>`;
+            }).join('');
+        }
+      } else {
+        wrap.classList.add('hidden');
+        state.filterMember = 'ALL';
+      }
+    }
+
+    function renderCatalog() {
+      populateFilterSelects();
+      const list = getFilteredCards();
+      const ownedCount = list.filter(c => getUserRecord(c.id).status === 'owned').length;
+      const pct = list.length ? Math.round((ownedCount / list.length) * 100) : 0;
+
+      document.getElementById('catalogCountLabel').textContent = `${ownedCount} / ${list.length} 已擁有`;
+      document.getElementById('catalogProgressBar').style.width = `${pct}%`;
+      document.getElementById('catalogPercent').textContent = `${pct}%`;
+
+      const grid = document.getElementById('catalogGrid');
+      const slice = list.slice(0, state.visibleCount);
+
+      if (!slice.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-16 text-zinc-400 text-sm font-bold">目前篩選條件下沒有小卡，試試重設篩選或新增自訂小卡</div>`;
+        document.getElementById('paginationWrap').classList.add('hidden');
+        return;
+      }
+
+      grid.innerHTML = slice.map(card => {
+        const rec = getUserRecord(card.id);
+        const dim = state.grayscaleUnowned && rec.status !== 'owned' ? 'grayscale opacity-55' : '';
+        return `
+          <div data-card-id="${esc(card.id)}" class="catalog-item group cursor-pointer bg-white rounded-2xl p-2 border border-zinc-200/80 hover:border-pink-400 hover:shadow-md transition flex flex-col gap-2">
+            <div class="pc-aspect w-full rounded-xl overflow-hidden relative bg-zinc-100 ${dim} transition">
+              ${renderCardArtworkHTML(card, rec, true)}
+              <div class="absolute top-1.5 left-1.5 z-20">${statusBadgeHTML(rec.status)}</div>
+              <div class="absolute bottom-1.5 right-1.5 z-20 px-1.5 py-0.5 rounded bg-black/55 backdrop-blur-sm text-[10px] font-bold text-white">$${card.marketPrice}</div>
+            </div>
+            <div class="px-0.5 space-y-0.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-extrabold text-zinc-900 truncate">${esc(card.memberEn)}</span>
+                <span class="text-[10px] font-bold text-zinc-400 truncate">${esc(card.groupName)}</span>
+              </div>
+              <div class="text-[10px] text-zinc-500 truncate">${esc(card.era)} · ${esc(card.channel)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const pagWrap = document.getElementById('paginationWrap');
+      if (list.length > state.visibleCount) {
+        pagWrap.classList.remove('hidden');
+        document.getElementById('btnLoadMore').textContent = `載入更多小卡（尚餘 ${list.length - state.visibleCount} 張）`;
+      } else {
+        pagWrap.classList.add('hidden');
+      }
+    }
+
+    /* =========================================================================
+       6. 9宮格擬真數位卡冊
+       ========================================================================= */
+    const BINDER_THEMES = {
+      cream: '#fdf8f0',
+      lavender: '#ece4ff',
+      mint: '#dcfce7',
+      pink: '#fce7f3',
+      obsidian: '#18181b'
+    };
+
+    function renderBinder() {
+      const shell = document.getElementById('binderShell');
+      shell.style.background = BINDER_THEMES[state.binderTheme] || BINDER_THEMES.cream;
+
+      let list = getFilteredCards();
+      if (state.binderOwnedOnly) {
+        list = list.filter(c => getUserRecord(c.id).status === 'owned');
+      }
+
+      const totalPages = Math.max(1, Math.ceil(list.length / 9));
+      if (state.binderPage > totalPages) state.binderPage = totalPages;
+
+      document.getElementById('binderPageInfo').textContent = `${state.binderPage} / ${totalPages} 頁（共 ${list.length} 張）`;
+      document.getElementById('binderPrev').disabled = state.binderPage <= 1;
+      document.getElementById('binderNext').disabled = state.binderPage >= totalPages;
+
+      const start = (state.binderPage - 1) * 9;
+      const pageItems = list.slice(start, start + 9);
+      const grid = document.getElementById('binderGrid');
+
+      let html = '';
+      for (let i = 0; i < 9; i++) {
+        const card = pageItems[i];
+        if (!card) {
+          html += `
+            <div class="binder-sleeve pc-aspect rounded-xl flex flex-col items-center justify-center text-zinc-400/70 text-[11px] font-bold">
+              <span>空卡位</span>
+            </div>
+          `;
+        } else {
+          const rec = getUserRecord(card.id);
+          const unownedStyle = rec.status !== 'owned' ? 'opacity-45 grayscale' : '';
+          html += `
+            <div data-card-id="${esc(card.id)}" class="binder-slot binder-sleeve pc-aspect rounded-xl p-1 sm:p-1.5 cursor-pointer hover:scale-[1.02] transition">
+              <div class="w-full h-full rounded-lg overflow-hidden relative ${unownedStyle}">
+                ${renderCardArtworkHTML(card, rec, true)}
+                <div class="absolute top-1 left-1 z-20">${statusBadgeHTML(rec.status)}</div>
+              </div>
+            </div>
+          `;
+        }
+      }
+      grid.innerHTML = html;
+    }
+
+    /* =========================================================================
+       7. 詳情彈窗（3D 對光 + 行情 SVG 圖 + 收藏紀錄 + 實拍圖替換）
+       ========================================================================= */
+    function openDetailModal(cardId) {
+      const card = getAllCards().find(c => c.id === cardId);
+      if (!card) return;
+      state.selectedCardId = cardId;
+      const rec = getUserRecord(cardId);
+
+      document.getElementById('modalCardVisual').innerHTML = renderCardArtworkHTML(card, rec, false);
+      const grpBadge = document.getElementById('modalGroupBadge');
+      grpBadge.textContent = card.groupName;
+      grpBadge.style.background = card.colors[0];
+
+      document.getElementById('modalTypeBadge').textContent = `${card.type} · ${card.code}`;
+      document.getElementById('modalTitle').textContent = `${card.memberEn} (${card.memberZh})`;
+      document.getElementById('modalSub').textContent = `${card.era} — ${card.channel}`;
+
+      document.getElementById('btnClearPhoto').classList.toggle('hidden', !rec.photo);
+      document.getElementById('btnDeleteCustom').classList.toggle('hidden', !card.isCustom);
+
+      // 狀態按鈕樣式
+      highlightModalStatus(rec.status);
+
+      // 行情價格與 SVG 折線圖
+      document.getElementById('modalMarketPrice').textContent = `NT$ ${card.marketPrice}`;
+      const diff = card.trend[card.trend.length - 1] - card.trend[0];
+      const deltaEl = document.getElementById('modalPriceDelta');
+      deltaEl.textContent = diff >= 0 ? `▲ +${diff}` : `▼ ${diff}`;
+      deltaEl.className = `text-xs font-bold ml-1.5 ${diff >= 0 ? 'text-rose-500' : 'text-emerald-600'}`;
+      renderSparkline(card.trend, card.colors[0]);
+
+      // 表單欄位
+      document.getElementById('inputPaidPrice').value = rec.paidPrice || '';
+      document.getElementById('inputCondition').value = rec.condition || '對光無損';
+      document.getElementById('inputNote').value = rec.note || '';
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function highlightModalStatus(st) {
+      document.querySelectorAll('#modalStatusBtns .st-btn').forEach(btn => {
+        const active = btn.dataset.st === st;
+        btn.className = active
+          ? 'st-btn py-2 rounded-xl border-2 border-pink-500 bg-pink-50 text-pink-600 transition font-extrabold'
+          : 'st-btn py-2 rounded-xl border border-zinc-200 text-zinc-600 hover:bg-zinc-50 transition';
+      });
+    }
+
+    function renderSparkline(data, color) {
+      const w = 320, h = 60, pad = 6;
+      const min = Math.min(...data) - 20;
+      const max = Math.max(...data) + 20;
+      const pts = data.map((v, i) => {
+        const x = pad + (i * (w - pad * 2)) / (data.length - 1);
+        const y = h - pad - ((v - min) / (max - min || 1)) * (h - pad * 2);
+        return [x, y];
+      });
+      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${w - pad},${h} L${pad},${h} Z`;
+      const dots = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="#fff" stroke="${color}" stroke-width="2" />`).join('');
+
+      document.getElementById('modalSparkline').innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
+          <defs>
+            <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${color}" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="${color}" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="${areaPath}" fill="url(#sparkFill)" />
+          <path d="${linePath}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          ${dots}
+        </svg>
+      `;
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.selectedCardId = null;
+    }
+
+    // 3D 對光互動
+    function setupHoloTilt() {
+      const card = document.getElementById('modalHoloCard');
+      const handleMove = (clientX, clientY) => {
+        const rect = card.getBoundingClientRect();
+        const px = (clientX - rect.left) / rect.width;
+        const py = (clientY - rect.top) / rect.height;
+        const rx = (0.5 - py) * 26;
+        const ry = (px - 0.5) * 26;
+        card.classList.add('is-tilting');
+        card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(1.03)`;
+        card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+        card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+      };
+      const reset = () => {
+        card.classList.remove('is-tilting');
+        card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+      };
+      card.addEventListener('mousemove', e => handleMove(e.clientX, e.clientY));
+      card.addEventListener('mouseleave', reset);
+      card.addEventListener('touchmove', e => {
+        if (e.touches[0]) {
+          e.preventDefault();
+          handleMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+      card.addEventListener('touchend', reset);
+    }
+
+    /* =========================================================================
+       8. 一鍵匯出 1080px 高清盤點圖（適合 Threads / IG 分享）
+       ========================================================================= */
+    async function exportCheckoffBoard() {
+      const list = getFilteredCards().slice(0, 36); // 最多單張匯出 36 張保持清晰
+      if (!list.length) {
+        showToast('目前沒有可匯出的小卡');
+        return;
+      }
+
+      showToast('正在生成 1080px 高清盤點圖...');
+
+      const cols = 6;
+      const rows = Math.ceil(list.length / cols);
+      const W = 1080;
+      const pad = 36;
+      const gap = 16;
+      const headerH = 148;
+      const footerH = 60;
+      const cardW = (W - pad * 2 - gap * (cols - 1)) / cols;
+      const cardH = Math.round(cardW * (85 / 55));
+      const H = headerH + rows * (cardH + gap) + footerH;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // 背景
+      ctx.fillStyle = '#faf7fc';
+      ctx.fillRect(0, 0, W, H);
+
+      // 頂部標頭
+      const grpLabel = state.filterGroup === 'ALL'
+        ? (state.filterGen === 'ALL' ? 'KOCA 女團小卡盤點' : `KOCA ${state.filterGen}盤點`)
+        : GIRL_GROUPS.find(g => g.id === state.filterGroup)?.name || '小卡盤點';
+      const memLabel = state.filterMember === 'ALL' ? '' : ` · ${state.filterMember}`;
+      const ownedCount = list.filter(c => getUserRecord(c.id).status === 'owned').length;
+
+      ctx.fillStyle = '#18181b';
+      ctx.font = '900 38px "Outfit", "Noto Sans TC", sans-serif';
+      ctx.fillText(`${grpLabel}${memLabel}`, pad, 66);
+
+      ctx.fillStyle = '#71717a';
+      ctx.font = '700 20px "Outfit", "Noto Sans TC", sans-serif';
+      ctx.fillText(`收集進度：${ownedCount} / ${list.length}（✅ 已擁有 💗 收卡中 🔄 出物中）`, pad, 108);
+
+      // 繪製每張卡片
+      for (let i = 0; i < list.length; i++) {
+        const card = list[i];
+        const rec = getUserRecord(card.id);
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = pad + col * (cardW + gap);
+        const y = headerH + row * (cardH + gap);
+
+        ctx.save();
+        roundRect(ctx, x, y, cardW, cardH, 14);
+        ctx.clip();
+
+        if (rec.photo) {
+          try {
+            const img = await loadImage(rec.photo);
+            drawCoverImage(ctx, img, x, y, cardW, cardH);
+          } catch {
+            drawGradientCard(ctx, card, x, y, cardW, cardH);
+          }
+        } else {
+          drawGradientCard(ctx, card, x, y, cardW, cardH);
+        }
+
+        // 未擁有半透明遮罩
+        if (rec.status === 'none') {
+          ctx.fillStyle = 'rgba(255,255,255,0.42)';
+          ctx.fillRect(x, y, cardW, cardH);
+        }
+        ctx.restore();
+
+        // 狀態角標
+        if (rec.status !== 'none') {
+          const badgeColors = { owned: '#10b981', wishlist: '#ec4899', trading: '#0ea5e9' };
+          const badgeSymbols = { owned: '✓', wishlist: '♥', trading: '⇄' };
+          ctx.fillStyle = badgeColors[rec.status];
+          ctx.beginPath();
+          ctx.arc(x + cardW - 18, y + 18, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '900 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(badgeSymbols[rec.status], x + cardW - 18, y + 24);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      // 頁尾浮水印
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = '700 16px "Outfit", "Noto Sans TC", sans-serif';
+      ctx.fillText('Generated by KOCA MINI · 女團全圖鑑小卡宇宙', pad, H - 24);
+
+      const link = document.createElement('a');
+      link.download = `KOCA_盤點圖_${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('✅ 1080px 盤點圖已下載！');
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawGradientCard(ctx, card, x, y, w, h) {
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, card.colors[0]);
+      grad.addColorStop(1, card.colors[1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.font = '800 12px "Outfit", sans-serif';
+      ctx.fillText(card.groupName.slice(0, 14), x + w / 2, y + 26);
+
+      ctx.font = '900 20px "Outfit", "Noto Sans TC", sans-serif';
+      ctx.fillText(card.memberEn, x + w / 2, y + h / 2 - 4);
+
+      ctx.font = '500 13px "Noto Sans TC", sans-serif';
+      ctx.fillText(card.memberZh, x + w / 2, y + h / 2 + 18);
+
+      ctx.font = '700 11px "Noto Sans TC", sans-serif';
+      ctx.fillText(card.era.slice(0, 14), x + w / 2, y + h - 30);
+      ctx.fillText(card.type, x + w / 2, y + h - 14);
+      ctx.textAlign = 'left';
+    }
+
+    function loadImage(src) {
+      return new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = rej;
+        img.src = src;
+      });
+    }
+
+    function drawCoverImage(ctx, img, x, y, w, h) {
+      const ir = img.width / img.height;
+      const cr = w / h;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (ir > cr) { sw = img.height * cr; sx = (img.width - sw) / 2; }
+      else { sh = img.width / cr; sy = (img.height - sh) / 2; }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    /* =========================================================================
+       9. 事件綁定與初始化
+       ========================================================================= */
+    function populateAddModalSelects() {
+      const gSel = document.getElementById('addGroup');
+      gSel.innerHTML = GIRL_GROUPS.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+      const syncMembers = () => {
+        const g = GIRL_GROUPS.find(x => x.id === gSel.value) || GIRL_GROUPS[0];
+        document.getElementById('addMember').innerHTML = g.members
+          .map(m => `<option value="${esc(m.en)}">${esc(m.en)} (${esc(m.zh)})</option>`).join('');
+      };
+      gSel.onchange = syncMembers;
+      syncMembers();
+    }
+
+    function bindEvents() {
+      // 主分頁切換
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          renderTabs();
+        });
+      });
+
+      // 大廳世代切換與搜尋
+      document.querySelectorAll('.gen-lobby-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.lobbyGen = btn.dataset.gen;
+          document.querySelectorAll('.gen-lobby-btn').forEach(b => {
+            b.className = b === btn
+              ? 'gen-lobby-btn px-3 py-1.5 rounded-lg bg-white text-zinc-900 shadow-sm'
+              : 'gen-lobby-btn px-3 py-1.5 rounded-lg text-zinc-600';
+          });
+          renderGroupsLobby();
+        });
+      });
+
+      document.getElementById('lobbySearch').addEventListener('input', e => {
+        state.lobbySearch = e.target.value;
+        renderGroupsLobby();
+      });
+
+      // 點擊大廳團體進入圖鑑
+      document.getElementById('groupsGrid').addEventListener('click', e => {
+        const card = e.target.closest('.group-card');
+        if (!card) return;
+        const gid = card.dataset.openGroup;
+        const g = GIRL_GROUPS.find(x => x.id === gid);
+        state.filterGen = g ? g.gen : 'ALL';
+        state.filterGroup = gid;
+        state.filterMember = 'ALL';
+        state.filterEra = 'ALL';
+        state.visibleCount = state.pageSize;
+        document.getElementById('filterGen').value = state.filterGen;
+        state.activeTab = 'catalog';
+        renderTabs();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // 圖鑑篩選器事件
+      document.getElementById('searchInput').addEventListener('input', e => {
+        state.search = e.target.value;
+        state.visibleCount = state.pageSize;
+        renderCatalog();
+      });
+      document.getElementById('filterGen').addEventListener('change', e => {
+        state.filterGen = e.target.value;
+        state.filterGroup = 'ALL';
+        state.filterMember = 'ALL';
+        state.visibleCount = state.pageSize;
+        renderCatalog();
+      });
+      document.getElementById('filterGroup').addEventListener('change', e => {
+        state.filterGroup = e.target.value;
+        state.filterMember = 'ALL';
+        state.filterEra = 'ALL';
+        state.visibleCount = state.pageSize;
+        renderCatalog();
+      });
+      document.getElementById('filterEra').addEventListener('change', e => {
+        state.filterEra = e.target.value;
+        state.visibleCount = state.pageSize;
+        renderCatalog();
+      });
+      document.getElementById('filterType').addEventListener('change', e => {
+        state.filterType = e.target.value;
+        state.visibleCount = state.pageSize;
+        renderCatalog();
+      });
+      document.getElementById('filterStatus').addEventListener('change', e => {
+        state.filterStatus = e.target.value;
+        state.visibleCount = state.pageSize;
+        renderCatalog();
+      });
+
+      document.getElementById('memberChips').addEventListener('click', e => {
+        const btn = e.target.closest('.member-chip');
+        if (!btn) return;
+        state.filterMember = btn.dataset.member;
+        state.visibleCount = state.pageSize;
+        renderCatalog();
+      });
+
+      document.getElementById('toggleGrayscale').addEventListener('change', e => {
+        state.grayscaleUnowned = e.target.checked;
+        renderCatalog();
+      });
+      document.getElementById('toggleQuickCheck').addEventListener('change', e => {
+        state.quickCheck = e.target.checked;
+      });
+      document.getElementById('btnResetFilters').addEventListener('click', () => {
+        state.filterGen = 'ALL';
+        state.filterGroup = 'ALL';
+        state.filterMember = 'ALL';
+        state.filterEra = 'ALL';
+        state.filterType = 'ALL';
+        state.filterStatus = 'ALL';
+        state.search = '';
+        state.visibleCount = state.pageSize;
+        document.getElementById('searchInput').value = '';
+        document.getElementById('filterGen').value = 'ALL';
+        document.getElementById('filterType').value = 'ALL';
+        document.getElementById('filterStatus').value = 'ALL';
+        renderCatalog();
+      });
+
+      document.getElementById('btnLoadMore').addEventListener('click', () => {
+        state.visibleCount += state.pageSize;
+        renderCatalog();
+      });
+
+      // 點擊圖鑑卡片（快速標記或開詳情）
+      document.getElementById('catalogGrid').addEventListener('click', e => {
+        const el = e.target.closest('.catalog-item');
+        if (!el) return;
+        const id = el.dataset.cardId;
+        if (state.quickCheck) {
+          const curr = getUserRecord(id);
+          const next = curr.status === 'owned' ? 'none' : 'owned';
+          setUserRecord(id, { status: next });
+          updateHeaderStats();
+          renderCatalog();
+        } else {
+          openDetailModal(id);
+        }
+      });
+
+      // 9宮格卡冊控制
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.binderTheme = btn.dataset.theme;
+          persistData();
+          renderBinder();
+        });
+      });
+      document.getElementById('binderOwnedOnly').addEventListener('change', e => {
+        state.binderOwnedOnly = e.target.checked;
+        state.binderPage = 1;
+        renderBinder();
+      });
+      document.getElementById('binderPrev').addEventListener('click', () => {
+        if (state.binderPage > 1) { state.binderPage--; renderBinder(); }
+      });
+      document.getElementById('binderNext').addEventListener('click', () => {
+        state.binderPage++; renderBinder();
+      });
+      document.getElementById('binderGrid').addEventListener('click', e => {
+        const slot = e.target.closest('.binder-slot');
+        if (slot) openDetailModal(slot.dataset.cardId);
+      });
+
+      // 詳情彈窗操作
+      document.getElementById('closeDetailModal').addEventListener('click', closeDetailModal);
+      document.getElementById('detailModal').addEventListener('click', e => {
+        if (e.target.id === 'detailModal') closeDetailModal();
+      });
+
+      document.getElementById('modalStatusBtns').addEventListener('click', e => {
+        const btn = e.target.closest('.st-btn');
+        if (!btn || !state.selectedCardId) return;
+        setUserRecord(state.selectedCardId, { status: btn.dataset.st });
+        highlightModalStatus(btn.dataset.st);
+        updateHeaderStats();
+        if (state.activeTab === 'catalog') renderCatalog();
+        if (state.activeTab === 'binder') renderBinder();
+      });
+
+      document.getElementById('btnSaveDetail').addEventListener('click', () => {
+        if (!state.selectedCardId) return;
+        setUserRecord(state.selectedCardId, {
+          paidPrice: document.getElementById('inputPaidPrice').value,
+          condition: document.getElementById('inputCondition').value,
+          note: document.getElementById('inputNote').value.trim()
+        });
+        showToast('✅ 收藏紀錄已儲存');
+        closeDetailModal();
+        if (state.activeTab === 'catalog') renderCatalog();
+        if (state.activeTab === 'binder') renderBinder();
+      });
+
+      document.getElementById('replacePhotoInput').addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file || !state.selectedCardId) return;
+        try {
+          const dataUrl = await compressImage(file);
+          setUserRecord(state.selectedCardId, { photo: dataUrl });
+          openDetailModal(state.selectedCardId);
+          if (state.activeTab === 'catalog') renderCatalog();
+          if (state.activeTab === 'binder') renderBinder();
+          showToast('📷 已替換為你的實拍小卡圖！');
+        } catch {
+          showToast('⚠️ 圖片讀取失敗');
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('btnClearPhoto').addEventListener('click', () => {
+        if (!state.selectedCardId) return;
+        setUserRecord(state.selectedCardId, { photo: '' });
+        openDetailModal(state.selectedCardId);
+        if (state.activeTab === 'catalog') renderCatalog();
+        if (state.activeTab === 'binder') renderBinder();
+        showToast('已還原預設卡面');
+      });
+
+      document.getElementById('btnDeleteCustom').addEventListener('click', () => {
+        if (!state.selectedCardId) return;
+        state.customCards = state.customCards.filter(c => c.id !== state.selectedCardId);
+        delete state.userMap[state.selectedCardId];
+        persistData();
+        closeDetailModal();
+        updateHeaderStats();
+        renderTabs();
+        showToast('已刪除自訂小卡');
+      });
+
+      // 新增自訂小卡彈窗
+      document.getElementById('btnOpenAdd').addEventListener('click', () => {
+        populateAddModalSelects();
+        const m = document.getElementById('addModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      });
+      document.getElementById('closeAddModal').addEventListener('click', () => {
+        const m = document.getElementById('addModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      });
+      document.getElementById('addCardForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const gid = document.getElementById('addGroup').value;
+        const g = GIRL_GROUPS.find(x => x.id === gid) || GIRL_GROUPS[0];
+        const mEn = document.getElementById('addMember').value;
+        const mem = g.members.find(m => m.en === mEn) || g.members[0];
+        const era = document.getElementById('addEra').value.trim();
+        const type = document.getElementById('addType').value;
+        const channel = document.getElementById('addChannel').value.trim();
+        const price = Math.max(50, Number(document.getElementById('addPrice').value) || 250);
+        const file = document.getElementById('addPhoto').files?.[0];
+
+        const id = `custom_${Date.now()}`;
+        const newCard = {
+          id,
+          code: `CUS-${g.id.slice(0, 3).toUpperCase()}-${String(Date.now()).slice(-3)}`,
+          groupId: g.id,
+          groupName: g.name,
+          groupKo: g.ko,
+          gen: g.gen,
+          colors: g.colors,
+          memberEn: mem.en,
+          memberZh: mem.zh,
+          era,
+          type,
+          channel,
+          marketPrice: price,
+          trend: [price - 30, price - 10, price + 10, price - 15, price + 5, price],
+          pattern: 1,
+          isCustom: true
+        };
+
+        let photo = '';
+        if (file) {
+          try { photo = await compressImage(file); } catch {}
+        }
+
+        state.customCards.unshift(newCard);
+        setUserRecord(id, { status: 'owned', photo, condition: '對光無損' });
+        persistData();
+
+        e.target.reset();
+        const m = document.getElementById('addModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+
+        state.filterGroup = g.id;
+        state.filterMember = 'ALL';
+        state.activeTab = 'catalog';
+        updateHeaderStats();
+        renderTabs();
+        showToast('✨ 已新增自訂小卡並標記為已擁有！');
+      });
+
+      // 匯出盤點圖
+      document.getElementById('btnExportBoard').addEventListener('click', exportCheckoffBoard);
+
+      // 備份與還原
+      document.getElementById('btnOpenBackup').addEventListener('click', () => {
+        const m = document.getElementById('backupModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      });
+      document.getElementById('closeBackupModal').addEventListener('click', () => {
+        const m = document.getElementById('backupModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      });
+      document.getElementById('btnExportJSON').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          userMap: state.userMap,
+          customCards: state.customCards,
+          binderTheme: state.binderTheme
+        }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `KOCA_MINI_備份_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        showToast('💾 備份檔已下載');
+      });
+      document.getElementById('importJSONInput').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            state.userMap = data.userMap || {};
+            state.customCards = data.customCards || [];
+            state.binderTheme = data.binderTheme || 'cream';
+            persistData();
+            updateHeaderStats();
+            renderTabs();
+            showToast('✅ 備份已成功還原！');
+            document.getElementById('backupModal').classList.add('hidden');
+          } catch {
+            showToast('⚠️ 備份檔格式錯誤');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+      document.getElementById('btnClearAllData').addEventListener('click', () => {
+        if (!confirm('確定要清空所有收藏標記與自訂小卡嗎？')) return;
+        state.userMap = {};
+        state.customCards = [];
+        persistData();
+        updateHeaderStats();
+        renderTabs();
+        showToast('已重置所有收藏紀錄');
+        document.getElementById('backupModal').classList.add('hidden');
+      });
+    }
+
+    // 啟動初始化
+    loadSavedData();
+    state.baseCards = generateBaseCatalog();
+    setupHoloTilt();
+    bindEvents();
+    updateHeaderStats();
+    renderTabs();
+  </script>
+</body>
+</html>
